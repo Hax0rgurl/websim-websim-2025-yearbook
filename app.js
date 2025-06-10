@@ -12,11 +12,11 @@ const PAGE_STRUCTURE = {
 };
 
 const SECTIONS = {
-  'Senior Photos': { start: 2, end: 10 },
-  'Junior Photos': { start: 11, end: 19 },
-  'Sophomore Photos': { start: 20, end: 28 },
-  'Freshman Photos': { start: 29, end: 37 },
-  'Autographs': { start: 38, end: 44 }
+  'Senior Photos': { start: 2, end: 10, grade: 'Senior' },
+  'Junior Photos': { start: 11, end: 19, grade: 'Junior' },
+  'Sophomore Photos': { start: 20, end: 28, grade: 'Sophomore' },
+  'Freshman Photos': { start: 29, end: 37, grade: 'Freshman' },
+  'Autographs': { start: 38, end: 44, grade: null }
 };
 
 let roomInstance = null;
@@ -122,8 +122,9 @@ function getGradeFromJoinDate(joinDateIso) {
 
 function getSectionForPage(pageNum) {
   for (const sectionName in SECTIONS) {
-    if (pageNum >= SECTIONS[sectionName].start && pageNum <= SECTIONS[sectionName].end) {
-      return sectionName;
+    const section = SECTIONS[sectionName];
+    if (pageNum >= section.start && pageNum <= section.end) {
+      return { name: sectionName, ...section };
     }
   }
   return null;
@@ -232,12 +233,36 @@ function App() {
   const autographsQuery = useQuery(roomInitialized ? room.collection('autograph') : null);
   const showcasesQuery = useQuery(roomInitialized ? room.collection('showcase') : null);
 
-  const students = studentsQuery?.data || [];
+  const rawStudents = studentsQuery?.data || [];
   const autographs = autographsQuery?.data || [];
   const showcases = showcasesQuery?.data || [];
   const studentsLoading = studentsQuery?.loading ?? true;
   const autographsLoading = autographsQuery?.loading ?? true;
   const showcasesLoading = showcasesQuery?.loading ?? true;
+
+  // Filter students to ensure they are in the correct section. This is the core fix.
+  const students = React.useMemo(() => {
+    if (!rawStudents || rawStudents.length === 0) return [];
+
+    return rawStudents.filter(student => {
+      const pageNum = Number(student.page);
+      if (isNaN(pageNum)) return false;
+
+      const section = getSectionForPage(pageNum);
+      // Only apply grade filtering to sections that have a grade defined
+      if (section && section.grade) {
+        const actualGrade = getGradeFromJoinDate(student.join_date);
+        
+        // If the student's actual grade doesn't match the section's required grade, filter them out.
+        if (actualGrade !== section.grade) {
+          console.warn(`Filtering out student ${student.name || student.id} (grade: ${actualGrade}) from page ${pageNum} (section: ${section.name}) because it requires ${section.grade}`);
+          return false;
+        }
+      }
+      // If not in a graded section, or if grade matches, keep the student.
+      return true;
+    });
+  }, [rawStudents]);
 
   // Enhanced connection monitoring
   useEffect(() => {
@@ -260,10 +285,10 @@ function App() {
 
   // Update last fetch time when data changes
   useEffect(() => {
-    if (students.length > 0 || autographs.length > 0 || showcases.length > 0) {
+    if (rawStudents.length > 0 || autographs.length > 0 || showcases.length > 0) {
       setLastDataFetch(Date.now());
     }
-  }, [students.length, autographs.length, showcases.length]);
+  }, [rawStudents, autographs, showcases]);
 
   // Enhanced visibility change handler
   useEffect(() => {
@@ -285,7 +310,8 @@ function App() {
   useEffect(() => {
     if (roomInitialized) {
       console.log('Room initialized. Data status:', {
-        students: students?.length || 0,
+        rawStudents: rawStudents?.length || 0,
+        filteredStudents: students?.length || 0,
         autographs: autographs?.length || 0,
         showcases: showcases?.length || 0,
         studentsLoading,
@@ -293,7 +319,7 @@ function App() {
         showcasesLoading
       });
     }
-  }, [roomInitialized, students, autographs, showcases, studentsLoading, autographsLoading, showcasesLoading]);
+  }, [roomInitialized, rawStudents, students, autographs, showcases, studentsLoading, autographsLoading, showcasesLoading]);
 
   useEffect(() => {
     async function fetchCreator() {
@@ -380,11 +406,10 @@ function App() {
             return;
         }
 
-        const sectionName = getSectionForPage(pageNum);
-        if (sectionName) {
-            const requiredGrade = sectionName.split(' ')[0];
-            if (userGrade !== requiredGrade) {
-                showNotification(`This section is for ${requiredGrade}s. You are a ${userGrade}. Please go to your section.`, 'error');
+        const section = getSectionForPage(pageNum);
+        if (section && section.grade) {
+            if (userGrade !== section.grade) {
+                showNotification(`This section is for ${section.grade}s. You are a ${userGrade}. Please go to your section.`, 'error');
                 return;
             }
         }
@@ -477,7 +502,7 @@ function App() {
       return;
     }
     
-    if (!students || students.length === 0) {
+    if (!rawStudents || rawStudents.length === 0) {
       showNotification('No students to clear.', 'success');
       return;
     }
@@ -489,8 +514,8 @@ function App() {
     let errorCount = 0;
     
     const batchSize = 3; // Reduced batch size
-    for (let i = 0; i < students.length; i += batchSize) {
-      const batch = students.slice(i, i + batchSize);
+    for (let i = 0; i < rawStudents.length; i += batchSize) {
+      const batch = rawStudents.slice(i, i + batchSize);
       
       await Promise.all(batch.map(async (student) => {
         try {
@@ -842,11 +867,9 @@ function ContentsPage({ onSectionClick }) {
 
 function YearbookPage({ pageNum, students, onSlotClick, isFlipping, position, onCornerClick, currentUser, creatorUsername, flipDirection }) {
   const getPageTitle = (pageNum) => {
-    if (pageNum >= 2 && pageNum <= 10) return 'SENIOR CLASS';
-    if (pageNum >= 11 && pageNum <= 19) return 'JUNIOR CLASS';
-    if (pageNum >= 20 && pageNum <= 28) return 'SOPHOMORE CLASS';
-    if (pageNum >= 29 && pageNum <= 37) return 'FRESHMAN CLASS';
-    return '';
+    const section = getSectionForPage(pageNum);
+    if (!section || !section.grade) return '';
+    return `${section.grade.toUpperCase()} CLASS`;
   };
 
   const getStudentAtSlot = (slotNum) => students.find(student => Number(student.slot) === Number(slotNum));
