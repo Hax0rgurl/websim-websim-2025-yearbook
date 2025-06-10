@@ -240,28 +240,44 @@ function App() {
   const autographsLoading = autographsQuery?.loading ?? true;
   const showcasesLoading = showcasesQuery?.loading ?? true;
 
-  // Filter students to ensure they are in the correct section. This is the core fix.
-  const students = React.useMemo(() => {
-    if (!rawStudents || rawStudents.length === 0) return [];
+  // De-duplicate, group, and sort students alphabetically.
+  const processedStudents = React.useMemo(() => {
+    if (!rawStudents || rawStudents.length === 0) {
+        return { Senior: [], Junior: [], Sophomore: [], Freshman: [] };
+    }
 
-    return rawStudents.filter(student => {
-      const pageNum = Number(student.page);
-      if (isNaN(pageNum)) return false;
-
-      const section = getSectionForPage(pageNum);
-      // Only apply grade filtering to sections that have a grade defined
-      if (section && section.grade) {
-        const actualGrade = getGradeFromJoinDate(student.join_date);
-        
-        // If the student's actual grade doesn't match the section's required grade, filter them out.
-        if (actualGrade !== section.grade) {
-          console.warn(`Filtering out student ${student.name || student.id} (grade: ${actualGrade}) from page ${pageNum} (section: ${section.name}) because it requires ${section.grade}`);
-          return false;
+    // 1. De-duplicate students, keeping only one entry per name (username).
+    // getList returns newest first, so the first one we see for a user is the latest.
+    const uniqueStudentMap = new Map();
+    rawStudents.forEach(student => {
+        if (student.name && !uniqueStudentMap.has(student.name)) {
+            uniqueStudentMap.set(student.name, student);
         }
-      }
-      // If not in a graded section, or if grade matches, keep the student.
-      return true;
     });
+    const uniqueStudents = Array.from(uniqueStudentMap.values());
+
+    // 2. Group by grade
+    const studentsByGrade = {
+        Senior: [],
+        Junior: [],
+        Sophomore: [],
+        Freshman: [],
+    };
+
+    uniqueStudents.forEach(student => {
+        // Use the grade stored in the record first, then fall back to join date.
+        const grade = student.grade || getGradeFromJoinDate(student.join_date);
+        if (grade && studentsByGrade[grade]) {
+            studentsByGrade[grade].push(student);
+        }
+    });
+
+    // 3. Sort each group alphabetically
+    for (const grade in studentsByGrade) {
+        studentsByGrade[grade].sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    return studentsByGrade;
   }, [rawStudents]);
 
   // Enhanced connection monitoring
@@ -311,7 +327,7 @@ function App() {
     if (roomInitialized) {
       console.log('Room initialized. Data status:', {
         rawStudents: rawStudents?.length || 0,
-        filteredStudents: students?.length || 0,
+        filteredStudents: Object.values(processedStudents).flat().length || 0,
         autographs: autographs?.length || 0,
         showcases: showcases?.length || 0,
         studentsLoading,
@@ -319,7 +335,7 @@ function App() {
         showcasesLoading
       });
     }
-  }, [roomInitialized, rawStudents, students, autographs, showcases, studentsLoading, autographsLoading, showcasesLoading]);
+  }, [roomInitialized, rawStudents, processedStudents, autographs, showcases, studentsLoading, autographsLoading, showcasesLoading]);
 
   useEffect(() => {
     async function fetchCreator() {
@@ -385,19 +401,33 @@ function App() {
   };
 
   // Enhanced slot click handler with better error handling
-  const handleSlotClick = async (pageNum, slotNum) => {
+  const handleSlotClick = async (student, pageNum, slotNum) => {
     try {
       if (!roomInitialized) {
         showNotification('Connection not ready. Please wait...', 'error');
         return;
       }
       
-      const existingStudent = getStudentAtSlot(pageNum, slotNum);
-      if (existingStudent) {
-        setEditingStudent(existingStudent);
+      if (student) { // Existing student clicked
+        setEditingStudent(student);
         setSelectedSlot(null);
         setShowModal(true);
-      } else {
+      } else { // Empty slot clicked
+        if (!currentUser) {
+            showNotification('You must be logged in to claim a spot.', 'error');
+            return;
+        }
+
+        // Check if user already has an entry, if so, edit it.
+        const existingEntry = rawStudents.find(s => s.name === currentUser?.username);
+        if (existingEntry) {
+            showNotification("You already have a spot in the yearbook. Editing your existing entry.", "success");
+            setEditingStudent(existingEntry);
+            setSelectedSlot(null);
+            setShowModal(true);
+            return;
+        }
+
         // For new entries, check if user's grade matches the section
         const userGrade = getGradeFromJoinDate(joinDateFromApi);
 
@@ -594,11 +624,19 @@ function App() {
     }
     const leftPage = currentPage;
     const rightPage = currentPage + 1;
+    const leftSection = getSectionForPage(leftPage);
+    const rightSection = getSectionForPage(rightPage);
+
+    const getStudentsForGrade = (grade) => {
+      return processedStudents[grade] || [];
+    }
+
     return (
       <div className="yearbook-spread-2page">
         <YearbookPage
           pageNum={leftPage}
-          students={getStudentsForPage(leftPage)}
+          students={leftSection?.grade ? getStudentsForGrade(leftSection.grade) : []}
+          section={leftSection}
           onSlotClick={handleSlotClick}
           isFlipping={isFlipping && flipDirection === 'prev'}
           position="left"
@@ -610,7 +648,8 @@ function App() {
         <div className="book-spine" />
         <YearbookPage
           pageNum={rightPage}
-          students={getStudentsForPage(rightPage)}
+          students={rightSection?.grade ? getStudentsForGrade(rightSection.grade) : []}
+          section={rightSection}
           onSlotClick={handleSlotClick}
           isFlipping={isFlipping && flipDirection === 'next'}
           position="right"
@@ -865,14 +904,19 @@ function ContentsPage({ onSectionClick }) {
   );
 }
 
-function YearbookPage({ pageNum, students, onSlotClick, isFlipping, position, onCornerClick, currentUser, creatorUsername, flipDirection }) {
+function YearbookPage({ pageNum, students, section, onSlotClick, isFlipping, position, onCornerClick, currentUser, creatorUsername, flipDirection }) {
   const getPageTitle = (pageNum) => {
     const section = getSectionForPage(pageNum);
     if (!section || !section.grade) return '';
     return `${section.grade.toUpperCase()} CLASS`;
   };
 
-  const getStudentAtSlot = (slotNum) => students.find(student => Number(student.slot) === Number(slotNum));
+  const pageIndexInSection = section ? pageNum - section.start : -1;
+  const startIndex = pageIndexInSection >= 0 ? pageIndexInSection * SLOTS_PER_PAGE : 0;
+  
+  const studentsToDisplay = (section && students.length > 0 && startIndex !== -1)
+      ? students.slice(startIndex, startIndex + SLOTS_PER_PAGE)
+      : [];
 
   const handleDeleteStudent = async (student) => {
     if (window.confirm(`Are you sure you want to delete ${student.name}?`)) {
@@ -903,12 +947,12 @@ function YearbookPage({ pageNum, students, onSlotClick, isFlipping, position, on
       </div>
       <div className="student-grid">
         {Array.from({ length: SLOTS_PER_PAGE }, (_, i) => {
-          const student = getStudentAtSlot(i);
+          const student = studentsToDisplay[i];
           return (
             <StudentSlot
-              key={i}
+              key={student?.id || i}
               student={student}
-              onClick={() => onSlotClick(pageNum, i)}
+              onClick={() => onSlotClick(student, pageNum, i)}
               currentUser={currentUser}
               creatorUsername={creatorUsername}
               onDelete={handleDeleteStudent}
@@ -1506,8 +1550,8 @@ function StudentModal({
         </div>
         <div className="form-actions">
           {student && (
-            <button className="btn btn-secondary" onClick={handleDelete}>
-              Delete
+            <button className="btn btn-secondary" style={{ marginRight: 'auto', background: '#d63031', color: 'white' }} onClick={handleDelete}>
+              Delete Entry
             </button>
           )}
           <button className="btn btn-secondary" onClick={onClose}>
