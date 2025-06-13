@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { WebsimSocket, useQuery } from '@websim/use-query';
 
 const TOTAL_PAGES = 45;
-const SLOTS_PER_PAGE = 24; 
+const SLOTS_PER_PAGE = 12; 
 
 const PAGE_STRUCTURE = {
   0: 'cover',
@@ -509,7 +509,7 @@ function App() {
 
   const jumpToUserSection = () => {
     if (!joinDateFromApi) return;
-    const grade = getGradeFromJoinDate(joinDateFromApi);
+    const grade = getGradeFromApi ? getGradeFromJoinDate(joinDateFromApi) : null;
     if (grade === 'Senior') setCurrentPage(2);
     else if (grade === 'Junior') setCurrentPage(11);
     else if (grade === 'Sophomore') setCurrentPage(20);
@@ -1027,7 +1027,7 @@ function StudentSlot({ student, onClick, currentUser, creatorUsername, onDelete 
         {student.best_project_title && (
           <div 
             className="student-project" 
-            style={{fontSize: '0.45em', color: 'var(--secondary)', cursor: 'pointer'}}
+            style={{fontSize: '0.7em', color: 'var(--secondary)', cursor: 'pointer'}}
             onClick={(e) => handleProjectClick(e, student.best_project_id)}
             title="Click to view project"
           >

@@ -138,7 +138,7 @@ body {
 
 .student-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 16px;
     width: 100%;
     flex: 1;
@@ -225,8 +225,8 @@ body {
     justify-content: space-between;
     width: 100%;
     text-align: center;
-    font-size: 0.7rem;
-    line-height: 1.1;
+    font-size: 0.85rem;
+    line-height: 1.2;
     margin-top: 0.1em;
 }
 
@@ -236,27 +236,27 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.8em;
+    font-size: 0.95em;
 }
 
 .student-grade {
     color: var(--text);
-    font-size: 0.65em;
+    font-size: 0.8em;
     opacity: 0.8;
 }
 
 .student-quote {
     font-style: italic;
     color: var(--text);
-    font-size: 0.7em;
+    font-size: 0.8em;
     overflow: hidden;
     opacity: 0.9;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 4;
     -webkit-box-orient: vertical;
     line-height: 1.2;
-    margin-top: auto;
-    margin-bottom: auto;
+    margin-top: 0;
+    margin-bottom: 0;
 }
 
 .slot-actions {
@@ -778,7 +778,7 @@ body {
 
 .student-grid {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 16px;
     width: 100%;
     flex: 1;
@@ -788,7 +788,7 @@ body {
 }
 
 .student-slot {
-    aspect-ratio: 0.6;
+    aspect-ratio: 0.75;
     border: 2px dashed var(--border);
     border-radius: 8px;
     display: flex;
@@ -1166,8 +1166,8 @@ body {
         max-width: none;
     }
     .student-grid {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 8px;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
     }
     .book-spine {
         display: none;
