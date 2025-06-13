@@ -265,16 +265,11 @@ function App() {
     };
 
     uniqueStudents.forEach(student => {
-        // Use the grade stored in the record first, then fall back to join date.
-        let grade = student.grade || getGradeFromJoinDate(student.join_date);
-        
-        // If grade is not a valid section, default to Freshman.
-        // This ensures every student is displayed somewhere instead of being dropped.
-        if (!grade || !studentsByGrade.hasOwnProperty(grade)) {
-            grade = 'Freshman';
+        // Always re-calculate grade from join date to ensure it is up-to-date.
+        const grade = getGradeFromJoinDate(student.join_date);
+        if (grade && studentsByGrade[grade]) {
+            studentsByGrade[grade].push(student);
         }
-        
-        studentsByGrade[grade].push(student);
     });
 
     // 3. Sort each group alphabetically
@@ -478,12 +473,16 @@ function App() {
     if (direction === 'next') {
       if (currentPage === 0) {
         newPage = 1;
+      } else if (currentPage === 1) { // From contents to first student page
+        newPage = 2;
       } else {
         newPage = Math.min(currentPage + 2, TOTAL_PAGES - 1);
       }
-    } else {
+    } else { // direction === 'prev'
       if (currentPage === 1) {
         newPage = 0;
+      } else if (currentPage === 2) { // From first student page to contents
+        newPage = 1;
       } else {
         newPage = Math.max(currentPage - 2, 1);
       }
