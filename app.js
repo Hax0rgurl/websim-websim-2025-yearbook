@@ -266,10 +266,15 @@ function App() {
 
     uniqueStudents.forEach(student => {
         // Use the grade stored in the record first, then fall back to join date.
-        const grade = student.grade || getGradeFromJoinDate(student.join_date);
-        if (grade && studentsByGrade[grade]) {
-            studentsByGrade[grade].push(student);
+        let grade = student.grade || getGradeFromJoinDate(student.join_date);
+        
+        // If grade is not a valid section, default to Freshman.
+        // This ensures every student is displayed somewhere instead of being dropped.
+        if (!grade || !studentsByGrade.hasOwnProperty(grade)) {
+            grade = 'Freshman';
         }
+        
+        studentsByGrade[grade].push(student);
     });
 
     // 3. Sort each group alphabetically
