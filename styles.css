@@ -1,14 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Audiowide&family=VT323&display=swap');
 
 :root {
-    --primary: #1E3A8A;
-    --secondary: #F59E0B;
-    --background: #FAFAFA;
-    --text: #1F2937;
-    --text-secondary: #6B7280;
-    --border: #E5E7EB;
-    --shadow: rgba(30, 58, 138, 0.15);
-    --paper-texture: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill-opacity='0.03'%3E%3Cpath d='M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm-43-7c1.657 0 3-1.343 3-3s-.895-3-2-3-2 .895-2 2 .895 2 2 2z' fill='%23000'/%3E%3C/g%3E%3C/svg%3E");
+    --primary: #4f46e5; /* A vibrant purple/indigo */
+    --secondary: #ec4899; /* Neon pink */
+    --accent: #00ffff; /* Cyan */
+    --background: #1a1a2e; /* Dark navy/purple */
+    --surface: #2a2a4e; /* Slightly lighter surface color */
+    --text: #e0e0e0;
+    --text-secondary: #a0a0c0;
+    --border: rgba(236, 72, 153, 0.4);
+    --shadow: rgba(236, 72, 153, 0.2);
+    --paper-texture: none; /* Remove paper texture */
 }
 
 * {
@@ -18,9 +20,12 @@
 }
 
 body {
-    font-family: 'Inter', sans-serif;
-    background: var(--background);
-    background-image: var(--paper-texture);
+    font-family: 'VT323', monospace;
+    background-color: var(--background);
+    background-image: 
+        linear-gradient(rgba(0, 255, 255, 0.1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 255, 0.1) 1px, transparent 1px);
+    background-size: 35px 35px;
     color: var(--text);
     overflow-x: hidden;
     min-height: 100vh;
@@ -38,21 +43,23 @@ body {
     margin-bottom: 3rem;
     padding: 2rem 0;
     border-bottom: 3px solid var(--secondary);
+    text-shadow: 0 0 10px var(--secondary), 0 0 20px var(--accent);
 }
 
 .yearbook-title {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Audiowide', cursive;
     font-size: 3.5rem;
-    font-weight: 700;
-    color: var(--primary);
+    font-weight: 400;
+    color: #fff;
     margin-bottom: 0.5rem;
-    text-shadow: 2px 2px 4px var(--shadow);
+    text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px var(--accent), 0 0 30px var(--accent);
 }
 
 .yearbook-subtitle {
+    font-family: 'VT323', monospace;
     font-size: 1.5rem;
-    color: var(--secondary);
-    font-weight: 600;
+    color: var(--accent);
+    font-weight: 400;
 }
 
 .yearbook-spread-2page {
@@ -69,13 +76,13 @@ body {
 }
 
 .book-spine {
-    background: linear-gradient(90deg, #e2e8f0 0%, #bbb 50%, #e2e8f0 100%);
+    background: linear-gradient(90deg, #111 0%, #444 50%, #111 100%);
     width: 10px;
     min-width:10px; max-width:10px;
     height: 850px;
     border-radius: 8px;
     margin: 0 0.5rem;
-    box-shadow: 0 0 12px 0 #dadada;
+    box-shadow: 0 0 12px 0 #000;
     position: relative;
     z-index: 2;
 }
@@ -85,9 +92,9 @@ body {
     max-width: 450px;
     min-width: 360px;
     height: 850px;
-    background: white;
+    background: var(--surface);
     border-radius: 8px;
-    box-shadow: 0 20px 40px var(--shadow);
+    box-shadow: 0 0 20px var(--shadow), 0 0 40px rgba(0, 255, 255, 0.1);
     padding: 2rem 1rem 2rem 1rem;
     position: relative;
     transform-style: preserve-3d;
@@ -111,7 +118,7 @@ body {
 
 .yearbook-page.flipping {
     animation: flipOut 0.8s cubic-bezier(0.4,0,0.2,1);
-    box-shadow: 0 0 50px 0 #aaa;
+    box-shadow: 0 0 50px 0 var(--secondary);
 }
 
 .yearbook-page.flipping.next {
@@ -158,25 +165,26 @@ body {
     cursor: pointer;
     transition: all 0.3s;
     position: relative;
-    background: #ede9d4;
-    box-shadow: 0 2px 8px 0 #eee;
+    background: rgba(0,0,0,0.2);
+    box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
     padding: 4px;
 }
 
 .student-slot:hover {
-    border-color: var(--secondary);
+    border-color: var(--accent);
     transform: translateY(-2px);
-    box-shadow: 0 4px 12px var(--shadow);
+    box-shadow: 0 0 15px var(--accent);
 }
 
 .student-slot.filled {
     border: 2px solid var(--border);
     padding: 3px;
-    background: white;
+    background: var(--surface);
 }
 
 .student-slot.filled:hover {
     border-color: var(--primary);
+    box-shadow: 0 0 10px var(--primary);
 }
 
 .empty-slot-content {
@@ -184,8 +192,8 @@ body {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: var(--border);
-    font-size: 0.8rem;
+    color: var(--text-secondary);
+    font-size: 1rem;
     text-align: center;
 }
 
@@ -198,7 +206,8 @@ body {
 .photo-aspect-3x4 {
     width: 88%;
     aspect-ratio: 2/3;
-    background: #f3f3eb;
+    background: var(--background);
+    border: 1px solid var(--border);
     border-radius: 5px;
     overflow: hidden;
     margin: 5px auto 2px auto;
@@ -214,8 +223,9 @@ body {
     aspect-ratio: 2/3;
     border-radius: 4px;
     margin-bottom: 2px;
-    background: #ede9d4;
-    box-shadow: 0 2px 8px 0 #eee;
+    background: var(--background);
+    box-shadow: 0 2px 8px 0 #000;
+    filter: saturate(1.2);
 }
 
 .student-info {
@@ -225,30 +235,30 @@ body {
     justify-content: space-between;
     width: 100%;
     text-align: center;
-    font-size: 0.85rem;
+    font-size: 1rem;
     line-height: 1.2;
     margin-top: 0.1em;
 }
 
 .student-name {
-    font-weight: 700;
-    color: var(--primary);
+    font-weight: 400;
+    color: var(--accent);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 0.95em;
+    font-size: 1.1em;
 }
 
 .student-grade {
     color: var(--text);
-    font-size: 0.8em;
+    font-size: 0.9em;
     opacity: 0.8;
 }
 
 .student-quote {
-    font-style: italic;
+    font-style: normal;
     color: var(--text);
-    font-size: 0.8em;
+    font-size: 0.9em;
     overflow: hidden;
     opacity: 0.9;
     display: -webkit-box;
@@ -274,13 +284,13 @@ body {
 
 .action-btn {
     background: var(--primary);
-    color: white;
-    border: none;
-    width: 15px;
-    height: 15px;
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    width: 18px;
+    height: 18px;
     border-radius: 2px;
     cursor: pointer;
-    font-size: 10px;
+    font-size: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -290,19 +300,20 @@ body {
 
 .action-btn:hover {
     background: var(--secondary);
+    color: var(--background);
 }
 
 .page-number {
     position: absolute;
     bottom: 1rem;
-    font-family: 'Playfair Display', serif;
+    font-family: 'Audiowide', cursive;
     font-size: 1.25rem;
-    color: var(--primary);
-    font-weight: 600;
+    color: var(--secondary);
+    font-weight: 400;
     opacity: 0.8;
     z-index: 3;
     user-select: none;
-    text-shadow: 1px 1px 4px #ecebd2bb;
+    text-shadow: 0 0 5px var(--secondary);
     letter-spacing: 0.1em;
     text-align: left;
 }
@@ -328,8 +339,8 @@ body {
 }
 
 .yearbook-page:hover .flip-handle {
-    opacity: 0.32;
-    background: linear-gradient(135deg, transparent 60%, var(--secondary) 100%);
+    opacity: 0.5;
+    background: linear-gradient(135deg, transparent 60%, var(--accent) 100%);
     border-radius: 0 0 8px 0;
 }
 
@@ -346,42 +357,50 @@ body {
     justify-content: center;
     align-items: center;
     gap: 2rem;
-    background: white;
+    background: var(--surface);
     padding: 1rem 2rem;
-    border-radius: 50px;
-    box-shadow: 0 8px 32px var(--shadow);
+    border-radius: 8px;
+    box-shadow: 0 0 20px var(--shadow);
     z-index: 1000;
+    border: 1px solid var(--secondary);
 }
 
 .nav-btn {
-    background: var(--primary);
-    color: white;
-    border: none;
+    background: transparent;
+    color: var(--secondary);
+    border: 2px solid var(--secondary);
     padding: 0.8rem 1.5rem;
     border-radius: 8px;
     cursor: pointer;
     font-size: 1rem;
-    font-weight: 600;
+    font-family: 'VT323', monospace;
+    font-weight: 400;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 12px var(--shadow);
+    box-shadow: 0 0 8px var(--shadow);
+    text-transform: uppercase;
 }
 
 .nav-btn:hover:not(:disabled) {
     background: var(--secondary);
+    color: var(--background);
     transform: translateY(-2px);
-    box-shadow: 0 6px 16px var(--shadow);
+    box-shadow: 0 0 15px var(--secondary), 0 0 25px var(--secondary);
 }
 
 .nav-btn:disabled {
-    opacity: 0.5;
+    opacity: 0.4;
     cursor: not-allowed;
+    color: var(--text-secondary);
+    border-color: var(--text-secondary);
+    box-shadow: none;
+    background: transparent;
 }
 
 .page-indicator {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Audiowide', cursive;
     font-size: 1.2rem;
-    color: var(--primary);
-    font-weight: 600;
+    color: var(--accent);
+    font-weight: 400;
 }
 
 .page-jump {
@@ -394,9 +413,10 @@ body {
     padding: 0.5rem;
     border: 2px solid var(--border);
     border-radius: 4px;
-    background: white;
+    background: var(--background);
     color: var(--text);
-    font-weight: 600;
+    font-family: 'VT323', monospace;
+    font-weight: 400;
 }
 
 .modal-overlay {
@@ -405,25 +425,26 @@ body {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
+    background: rgba(10, 10, 20, 0.8);
     display: flex;
     align-items: center;
     justify-content: center;
     z-index: 1000;
-    backdrop-filter: blur(4px);
+    backdrop-filter: blur(8px) saturate(150%);
 }
 
 .modal {
-    background: white;
+    background: var(--surface);
     border-radius: 16px;
     padding: 2rem;
     width: 90%;
     max-width: 600px;
     max-height: 90vh;
     overflow-y: auto;
-    box-shadow: 0 25px 50px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 0 40px rgba(0, 255, 255, 0.4);
     transform: scale(0.9);
     animation: modalEnter 0.3s ease forwards;
+    border: 2px solid var(--accent);
 }
 
 @keyframes modalEnter {
@@ -442,10 +463,10 @@ body {
 }
 
 .modal-title {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Audiowide', cursive;
     font-size: 2rem;
-    color: var(--primary);
-    font-weight: 700;
+    color: var(--accent);
+    font-weight: 400;
 }
 
 .close-btn {
@@ -465,7 +486,7 @@ body {
 
 .close-btn:hover {
     background: var(--border);
-    color: var(--primary);
+    color: var(--secondary);
 }
 
 .form-group {
@@ -475,8 +496,9 @@ body {
 .form-label {
     display: block;
     margin-bottom: 0.5rem;
-    font-weight: 600;
-    color: var(--primary);
+    font-weight: 400;
+    color: var(--secondary);
+    text-transform: uppercase;
 }
 
 .form-input {
@@ -485,19 +507,21 @@ body {
     border: 2px solid var(--border);
     border-radius: 8px;
     font-size: 1rem;
+    font-family: 'VT323', monospace;
     transition: border-color 0.3s ease;
     background: var(--background);
+    color: var(--text);
 }
 
 .form-input:focus {
     outline: none;
-    border-color: var(--secondary);
-    box-shadow: 0 0 0 3px rgba(214, 158, 46, 0.1);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0, 255, 255, 0.3);
 }
 
 .character-counter {
     text-align: right;
-    font-size: 0.8rem;
+    font-size: 1rem;
     color: var(--text);
     opacity: 0.7;
     margin-top: 0.25rem;
@@ -520,12 +544,12 @@ body {
 
 .photo-upload-area:hover {
     border-color: var(--secondary);
-    background: white;
+    background: var(--surface);
 }
 
 .photo-upload-area.dragover {
-    border-color: var(--secondary);
-    background: rgba(214, 158, 46, 0.1);
+    border-color: var(--accent);
+    background: rgba(0, 255, 255, 0.1);
 }
 
 .photo-preview {
@@ -536,7 +560,8 @@ body {
     border-radius: 8px;
     margin: 1rem auto;
     display: block;
-    box-shadow: 0 4px 12px var(--shadow);
+    box-shadow: 0 0 12px var(--shadow);
+    border: 2px solid var(--accent);
 }
 
 .form-actions {
@@ -553,44 +578,51 @@ body {
     border: none;
     border-radius: 8px;
     font-size: 1rem;
-    font-weight: 600;
+    font-family: 'VT323', monospace;
+    font-weight: 400;
     cursor: pointer;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 12px var(--shadow);
+    box-shadow: 0 0 12px var(--shadow);
+    text-transform: uppercase;
 }
 
 .btn-primary {
-    background: var(--primary);
-    color: white;
+    background: var(--secondary);
+    color: var(--background);
+    border: 1px solid var(--secondary);
 }
 
 .btn-primary:hover {
-    background: var(--secondary);
+    background: var(--accent);
+    color: var(--background);
+    border: 1px solid var(--accent);
     transform: translateY(-2px);
 }
 
 .btn-secondary {
-    background: var(--border);
+    background: transparent;
     color: var(--text);
+    border: 1px solid var(--border);
 }
 
 .btn-secondary:hover {
-    background: var(--text);
-    color: white;
+    background: var(--border);
+    color: var(--text);
 }
 
 .notification {
     position: fixed;
     top: 2rem;
     right: 2rem;
-    background: white;
+    background: var(--surface);
     border-left: 4px solid var(--secondary);
     padding: 1rem 1.5rem;
     border-radius: 8px;
-    box-shadow: 0 8px 24px var(--shadow);
+    box-shadow: 0 0 24px var(--shadow);
     z-index: 1001;
     animation: slideIn 0.3s ease;
     max-width: 400px;
+    color: var(--text);
 }
 
 .notification.error {
@@ -623,78 +655,100 @@ body {
     padding: 0.5rem;
     border: 2px solid var(--border);
     border-radius: 20px;
-    background: white;
+    background: var(--background);
     color: var(--text);
     font-size: 0.9rem;
     width: 200px;
     transition: all 0.3s ease;
+    font-family: 'VT323', monospace;
 }
 
 .search-input:focus {
     outline: none;
-    border-color: var(--secondary);
+    border-color: var(--accent);
     width: 250px;
+    box-shadow: 0 0 10px var(--accent);
 }
 
 .cover-page {
     width: 100%;
     max-width: 600px;
     height: 800px;
-    background: linear-gradient(135deg, var(--primary) 0%, #3B82F6 100%);
+    background: linear-gradient(135deg, var(--primary) 0%, #000 100%);
     border-radius: 12px;
     display: flex;
     flex-direction: column;
     justify-content: center;
     align-items: center;
     color: white;
-    box-shadow: 0 25px 50px var(--shadow);
+    box-shadow: 0 0 30px var(--secondary), 0 0 50px var(--accent);
     position: relative;
     margin: 0 auto;
+    overflow: hidden;
+    border: 2px solid var(--secondary);
+}
+
+.cover-page::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+        linear-gradient(rgba(0,255,255, 0.1) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0,255,255, 0.1) 1px, transparent 1px);
+    background-size: 30px 30px;
+    opacity: 0.5;
 }
 
 .cover-title {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Audiowide', cursive;
     font-size: 3rem;
-    font-weight: 700;
+    font-weight: 400;
     text-align: center;
     margin-bottom: 1rem;
-    text-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+    text-shadow: 0 0 5px #fff, 0 0 10px #fff, 0 0 20px var(--accent), 0 0 30px var(--accent);
 }
 
 .cover-subtitle {
-    font-size: 1.25rem;
+    font-family: 'VT323', monospace;
+    font-size: 1.5rem;
     margin-bottom: 2rem;
     text-align: center;
-    opacity: 0.9;
+    opacity: 1;
+    color: var(--accent);
 }
 
 .cover-badge {
     width: 120px;
     height: 120px;
     border-radius: 50%;
-    background: var(--secondary);
+    background: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 2.5rem;
     font-weight: 700;
+    font-family: 'Audiowide', cursive;
     color: var(--primary);
     margin-bottom: 2rem;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+    box-shadow: 0 0 20px var(--accent);
+    border: 4px solid white;
 }
 
 .contents-page {
     padding: 2rem 1.5rem;
-    background: white;
+    background: var(--surface);
     height: 100%;
     display: flex;
     flex-direction: column;
 }
 
 .contents-header {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Audiowide', cursive;
     font-size: 2rem;
-    color: var(--primary);
+    color: var(--accent);
     text-align: center;
     margin-bottom: 2rem;
     border-bottom: 2px solid var(--secondary);
@@ -710,15 +764,17 @@ body {
 }
 
 .editors-note h3 {
-    font-family: 'Playfair Display', serif;
-    color: var(--primary);
+    font-family: 'Audiowide', cursive;
+    color: var(--secondary);
     margin-bottom: 1rem;
-    font-style: italic;
+    font-style: normal;
 }
 
 .editors-note p {
     line-height: 1.6;
     color: var(--text);
+    font-family: 'VT323', monospace;
+    font-size: 1.2rem;
 }
 
 .table-of-contents {
@@ -726,8 +782,8 @@ body {
 }
 
 .table-of-contents h3 {
-    font-family: 'Playfair Display', serif;
-    color: var(--primary);
+    font-family: 'Audiowide', cursive;
+    color: var(--accent);
     margin-bottom: 1rem;
     text-align: center;
     font-size: 1.5rem;
@@ -747,12 +803,13 @@ body {
     border-bottom: 1px dotted var(--border);
     cursor: pointer;
     transition: all 0.3s ease;
+    font-size: 1.1rem;
 }
 
 .contents-item:hover {
     background: var(--background);
     padding-left: 1rem;
-    color: var(--primary);
+    color: var(--secondary);
 }
 
 .contents-item::after {
@@ -770,10 +827,11 @@ body {
 }
 
 .page-header h2 {
-    font-family: 'Playfair Display', serif;
+    font-family: 'Audiowide', cursive;
     font-size: 2rem;
-    color: var(--primary);
+    color: var(--accent);
     margin: 0;
+    text-shadow: 0 0 8px var(--accent);
 }
 
 .student-grid {
@@ -804,8 +862,8 @@ body {
 }
 
 .yearbook-page:hover .page-corner-nav {
-    opacity: 0.3;
-    background: linear-gradient(45deg, var(--secondary), transparent);
+    opacity: 0.5;
+    background: linear-gradient(45deg, var(--accent), transparent);
 }
 
 .page-corner-nav {
@@ -831,8 +889,8 @@ body {
 }
 
 .yearbook-page:hover .page-corner-nav {
-    opacity: 0.3;
-    background: linear-gradient(45deg, var(--secondary), transparent);
+    opacity: 0.5;
+    background: linear-gradient(45deg, var(--accent), transparent);
 }
 
 .navigation {
@@ -844,27 +902,32 @@ body {
     justify-content: center;
     align-items: center;
     gap: 2rem;
-    background: white;
+    background: var(--surface);
     padding: 1rem 2rem;
-    border-radius: 50px;
-    box-shadow: 0 8px 32px var(--shadow);
+    border-radius: 8px;
+    box-shadow: 0 0 20px var(--shadow);
     z-index: 1000;
+    border: 1px solid var(--secondary);
 }
 
 .contents-btn {
     background: var(--secondary);
-    color: white;
+    color: var(--background);
+    border-color: var(--secondary);
 }
 
 .contents-btn:hover {
-    background: var(--primary);
+    background: var(--accent);
+    color: var(--background);
+    border-color: var(--accent);
 }
 
 .autograph-container {
     width: 100%;
     height: 100%;
     position: relative;
-    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='24' viewBox='0 0 100 24'%3E%3Cpath d='M0 12h100' stroke='%23ddd' stroke-width='1' fill='none'/%3E%3C/svg%3E") repeat-y;
+    background: 
+        linear-gradient(var(--border) 1px, transparent 1px);
     background-size: 100% 24px;
     overflow: hidden;
 }
@@ -876,16 +939,17 @@ body {
     font-family: 'Brush Script MT', cursive;
     white-space: nowrap;
     z-index: 1;
+    text-shadow: 0 0 5px currentColor, 0 0 10px currentColor;
 }
 
 .autograph-signature:hover {
-    text-shadow: 0 0 3px rgba(0,0,0,0.3);
+    text-shadow: 0 0 3px rgba(255,255,255,0.7), 0 0 8px currentColor;
 }
 
 .autograph-signature.editing {
     border: 2px dashed var(--secondary);
     padding: 2px 4px;
-    background: rgba(255, 255, 255, 0.9);
+    background: rgba(30, 30, 50, 0.9);
     border-radius: 4px;
 }
 
@@ -894,14 +958,15 @@ body {
     bottom: 100px;
     left: 50%;
     transform: translateX(-50%);
-    background: white;
+    background: var(--surface);
     padding: 1rem 2rem;
     border-radius: 12px;
-    box-shadow: 0 8px 32px var(--shadow);
+    box-shadow: 0 0 20px var(--shadow);
     display: none;
     gap: 1rem;
     align-items: center;
     z-index: 1001;
+    border: 1px solid var(--secondary);
 }
 
 .autograph-controls.active {
@@ -915,17 +980,18 @@ body {
 }
 
 .control-group label {
-    font-size: 0.9rem;
-    font-weight: 600;
+    font-size: 1rem;
+    font-weight: 400;
     color: var(--text);
 }
 
 .color-picker {
     width: 40px;
     height: 30px;
-    border: none;
+    border: 1px solid var(--border);
     border-radius: 4px;
     cursor: pointer;
+    background-color: var(--background);
 }
 
 .size-slider {
@@ -936,11 +1002,14 @@ body {
     padding: 0.25rem;
     border: 1px solid var(--border);
     border-radius: 4px;
+    background-color: var(--background);
+    color: var(--text);
+    font-family: 'VT323', monospace;
 }
 
 .transport-btn {
     background: var(--secondary);
-    color: white;
+    color: var(--background);
     border: none;
     padding: 0.4rem 0.8rem;
     border-radius: 6px;
@@ -952,16 +1021,17 @@ body {
 }
 
 .transport-btn:hover {
-    background: var(--primary);
+    background: var(--accent);
+    color: var(--background);
 }
 
 .autograph-edit-controls {
     position: absolute;
-    background: white;
-    border: 1px solid var(--border);
+    background: var(--surface);
+    border: 1px solid var(--accent);
     border-radius: 8px;
     padding: 1rem;
-    box-shadow: 0 8px 24px var(--shadow);
+    box-shadow: 0 0 24px var(--accent);
     z-index: 1002;
     min-width: 300px;
 }
@@ -978,8 +1048,8 @@ body {
 }
 
 .edit-control-group label {
-    font-size: 0.85rem;
-    font-weight: 600;
+    font-size: 1rem;
+    font-weight: 400;
     color: var(--text);
     min-width: 50px;
 }
@@ -1046,7 +1116,7 @@ body {
 }
 
 .showcase-slot:hover {
-    border-color: var(--secondary);
+    border-color: var(--accent);
     transform: translateY(-2px);
     box-shadow: 0 4px 12px var(--shadow);
 }
@@ -1054,7 +1124,7 @@ body {
 .showcase-slot.filled {
     border: 2px solid var(--border);
     padding: 8px;
-    background: white;
+    background: var(--surface);
 }
 
 .showcase-slot.filled:hover {
@@ -1067,7 +1137,8 @@ body {
     object-fit: cover;
     border-radius: 8px;
     margin-bottom: 8px;
-    background: #f5f5f5;
+    background: var(--background);
+    border: 1px solid var(--border);
 }
 
 .project-info {
@@ -1082,9 +1153,9 @@ body {
 }
 
 .project-name {
-    font-weight: 700;
-    color: var(--primary);
-    font-size: 0.9rem;
+    font-weight: 400;
+    color: var(--accent);
+    font-size: 1rem;
     margin-bottom: 4px;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1093,15 +1164,15 @@ body {
 
 .project-creator {
     color: var(--text);
-    font-size: 0.7rem;
+    font-size: 0.8rem;
     opacity: 0.8;
     margin-bottom: 4px;
 }
 
 .project-description {
-    font-style: italic;
+    font-style: normal;
     color: var(--text);
-    font-size: 0.65rem;
+    font-size: 0.75rem;
     overflow: hidden;
     text-overflow: ellipsis;
     display: -webkit-box;
