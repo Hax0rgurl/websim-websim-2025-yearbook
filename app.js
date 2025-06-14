@@ -34,8 +34,6 @@ function createRoom() {
         grade: "text",
         quote: "text",
         photo_url: "text",
-        page: "integer",
-        slot: "integer",
         join_date: "text",
         best_project_id: "text",
         best_project_title: "text",
@@ -401,7 +399,7 @@ function App() {
   };
 
   // Enhanced slot click handler with better error handling
-  const handleSlotClick = async (student, pageNum, slotNum) => {
+  const handleSlotClick = async (student, pageNum) => {
     try {
       if (!roomInitialized) {
         showNotification('Connection not ready. Please wait...', 'error');
@@ -410,7 +408,6 @@ function App() {
       
       if (student) { // Existing student clicked
         setEditingStudent(student);
-        setSelectedSlot(null);
         setShowModal(true);
       } else { // Empty slot clicked
         if (!currentUser) {
@@ -419,11 +416,13 @@ function App() {
         }
 
         // Check if user already has an entry, if so, edit it.
-        const existingEntry = rawStudents.find(s => s.name === currentUser?.username);
-        if (existingEntry) {
+        const existingEntries = await retryOperation(() => 
+            room.collection('student').filter({ name: currentUser.username }).getList()
+        );
+
+        if (existingEntries.length > 0) {
             showNotification("You already have a spot in the yearbook. Editing your existing entry.", "success");
-            setEditingStudent(existingEntry);
-            setSelectedSlot(null);
+            setEditingStudent(existingEntries[0]);
             setShowModal(true);
             return;
         }
@@ -445,7 +444,6 @@ function App() {
         }
         
         setEditingStudent(null);
-        setSelectedSlot({ page: pageNum, slot: slotNum });
         setShowModal(true);
       }
     } catch (error) {
@@ -574,6 +572,69 @@ function App() {
     } else {
       showNotification('No slots were cleared. You may not have permission to delete any entries.', 'error');
     }
+  }
+
+  async function cleanupAndMigrateStudents() {
+    if (!roomInitialized) {
+      showNotification('Connection not ready. Please wait...', 'error');
+      return;
+    }
+    
+    if (!window.confirm('Are you sure you want to run the cleanup and migration process? This will remove all duplicate entries and update records to the new format.')) {
+      return;
+    }
+
+    showNotification('Starting cleanup and migration...', 'info');
+
+    const allStudents = await retryOperation(() => room.collection('student').getList());
+    if (!allStudents || allStudents.length === 0) {
+      showNotification('No students to process.', 'success');
+      return;
+    }
+
+    const uniqueStudentMap = new Map();
+    const duplicatesToDelete = [];
+    allStudents.forEach(student => {
+      if (student.name) {
+        if (uniqueStudentMap.has(student.name)) {
+          duplicatesToDelete.push(student.id);
+        } else {
+          uniqueStudentMap.set(student.name, student);
+        }
+      }
+    });
+    
+    const uniqueStudents = Array.from(uniqueStudentMap.values());
+    let migratedCount = 0;
+    let deletedCount = 0;
+    let errorCount = 0;
+
+    for (const student of uniqueStudents) {
+      const { page, slot, ...migratedStudentData } = student;
+      
+      try {
+        await retryOperation(async () => {
+          const { id, ...dataToUpsert } = migratedStudentData;
+          return await room.collection('student').upsert({ id, ...dataToUpsert });
+        });
+        migratedCount++;
+      } catch (e) {
+        console.error(`Failed to migrate student ${student.id}:`, e);
+        errorCount++;
+      }
+    }
+    
+    for (const id of duplicatesToDelete) {
+      try {
+        await retryOperation(() => room.collection('student').delete(id));
+        deletedCount++;
+      } catch (e) {
+        console.error(`Failed to delete duplicate student ${id}:`, e);
+        errorCount++;
+      }
+    }
+
+    showNotification(`Process complete. Migrated: ${migratedCount}, Deleted duplicates: ${deletedCount}, Errors: ${errorCount}.`, errorCount > 0 ? 'error' : 'success');
   }
 
   const renderCurrentView = () => {
@@ -714,7 +775,15 @@ function App() {
       )}
 
       {currentUser?.username === 'Quhope' && (
-        <div style={{position:'absolute', top:'30px', right:'30px', zIndex:1212}}>
+        <div style={{position:'absolute', top:'30px', right:'30px', zIndex:1212, display: 'flex', gap: '1rem'}}>
+          <button
+            className="btn btn-secondary"
+            style={{padding:'0.6rem 1.4rem', background:'#f59e0b', color:'white', fontWeight:'bold', border:'2px solid #d97706'}}
+            title="Clean up and migrate all student entries"
+            onClick={cleanupAndMigrateStudents}
+          >
+            CLEAN & MIGRATE
+          </button>
           <button
             className="btn btn-secondary"
             style={{padding:'0.6rem 1.4rem', background:'#e53e3e', color:'white', fontWeight:'bold', border:'2px solid #b91c1c'}}
@@ -823,7 +892,6 @@ function App() {
       {showModal && (
         <StudentModal
           student={editingStudent}
-          slot={selectedSlot}
           userProjects={userProjects}
           currentUser={currentUser}
           joinDateFromApi={joinDateFromApi}
@@ -831,12 +899,10 @@ function App() {
           onClose={() => {
             setShowModal(false);
             setEditingStudent(null);
-            setSelectedSlot(null);
           }}
           onSave={(studentData) => {
             setShowModal(false);
             setEditingStudent(null);
-            setSelectedSlot(null);
             showNotification('Entry saved successfully!');
           }}
           onDelete={(student) => {
@@ -956,7 +1022,7 @@ function YearbookPage({ pageNum, students, section, onSlotClick, isFlipping, pos
             <StudentSlot
               key={student?.id || i}
               student={student}
-              onClick={() => onSlotClick(student, pageNum, i)}
+              onClick={() => onSlotClick(student, pageNum)}
               currentUser={currentUser}
               creatorUsername={creatorUsername}
               onDelete={handleDeleteStudent}
@@ -1231,7 +1297,6 @@ function AutographPage({ pageNum, autographs, position, onCornerClick,
 
 function StudentModal({
   student,
-  slot,
   userProjects,
   currentUser,
   joinDateFromApi,
@@ -1361,11 +1426,8 @@ function StudentModal({
           }, 2, 1000, 5000);
         }
       } else {
-        const studentData = {
-          ...formData,
-          page: slot?.page ?? student?.page,
-          slot: slot?.slot ?? student?.slot
-        };
+        const { page, slot, ...studentData } = formData;
+        
         if (student) {
           await retryOperation(async () => {
             return await room.collection('student').upsert({

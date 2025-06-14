@@ -363,6 +363,7 @@ body {
     box-shadow: 0 0 20px var(--shadow);
     z-index: 1000;
     border: 1px solid var(--secondary);
+    height: 52px;
 }
 
 .nav-btn {
@@ -893,35 +894,6 @@ body {
     background: linear-gradient(45deg, var(--accent), transparent);
 }
 
-.navigation {
-    position: fixed;
-    bottom: 1rem;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 1.5rem;
-    background: var(--surface);
-    padding: 0.5rem 1.5rem;
-    border-radius: 8px;
-    box-shadow: 0 0 20px var(--shadow);
-    z-index: 1000;
-    border: 1px solid var(--secondary);
-}
-
-.contents-btn {
-    background: var(--secondary);
-    color: var(--background);
-    border-color: var(--secondary);
-}
-
-.contents-btn:hover {
-    background: var(--accent);
-    color: var(--background);
-    border-color: var(--accent);
-}
-
 .autograph-container {
     width: 100%;
     height: 100%;
@@ -1023,17 +995,6 @@ body {
 .transport-btn:hover {
     background: var(--accent);
     color: var(--background);
-}
-
-.autograph-edit-controls {
-    position: absolute;
-    background: var(--surface);
-    border: 1px solid var(--accent);
-    border-radius: 8px;
-    padding: 1rem;
-    box-shadow: 0 0 24px var(--accent);
-    z-index: 1002;
-    min-width: 300px;
 }
 
 .edit-control-group {
