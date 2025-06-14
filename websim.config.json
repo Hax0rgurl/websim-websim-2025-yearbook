@@ -1,0 +1,44 @@
+{
+  "database": {
+    "schema": {
+      "student": {
+        "id": { "type": "uuid" },
+        "name": { "type": "text" },
+        "nickname": { "type": "text" },
+        "grade": { "type": "text" },
+        "quote": { "type": "text" },
+        "photo_url": { "type": "text" },
+        "page": { "type": "integer" },
+        "slot": { "type": "integer" },
+        "join_date": { "type": "text" },
+        "best_project_id": { "type": "text" },
+        "best_project_title": { "type": "text" },
+        "project_grade": { "type": "text" }
+      },
+      "autograph": {
+        "id": { "type": "uuid" },
+        "username": { "type": "text" },
+        "message": { "type": "text" },
+        "color": { "type": "text" },
+        "size": { "type": "integer" },
+        "font": { "type": "text" },
+        "rotation": { "type": "integer" },
+        "x": { "type": "numeric" },
+        "y": { "type": "numeric" },
+        "page": { "type": "integer" }
+      },
+      "showcase": {
+        "id": { "type": "uuid" },
+        "project_id": { "type": "text" },
+        "project_title": { "type": "text" },
+        "project_description": { "type": "text" },
+        "project_thumbnail": { "type": "text" },
+        "creator_username": { "type": "text" },
+        "page": { "type": "integer" },
+        "slot": { "type": "integer" },
+        "section": { "type": "text" }
+      }
+    }
+  }
+}
+
