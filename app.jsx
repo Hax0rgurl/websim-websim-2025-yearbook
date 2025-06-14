@@ -13,6 +13,7 @@ import { StudentPreviewModal } from "./components/StudentPreviewModal.jsx";
 import { Navigation } from "./components/Navigation.jsx";
 import { Notification } from "./components/Notification.jsx";
 import { AdminControls } from "./components/AdminControls.jsx";
+import { AutographEditControls } from "./components/AutographEditControls.jsx";
 const maxConnectionRetries = 5;
 function App() {
   const [currentPage, setCurrentPage] = useState(0);
@@ -27,6 +28,7 @@ function App() {
   const [userProjects, setUserProjects] = useState([]);
   const [currentUser, setCurrentUser] = useState(null);
   const [joinDateFromApi, setJoinDateFromApi] = useState(null);
+  const [editingAutograph, setEditingAutograph] = useState(null);
   const [roomInitialized, setRoomInitialized] = useState(false);
   const [isReconnecting, setIsReconnecting] = useState(false);
   const [connectionRetries, setConnectionRetries] = useState(0);
@@ -157,44 +159,126 @@ function App() {
       setShowModal(true);
     }
   };
+  const handleAutographPageClick = (pageNum, x, y) => {
+    if (editingAutograph) return;
+    if (!currentUser) return showNotification("Please log in to sign the yearbook.", "error");
+    const newDraft = {
+      username: currentUser.username,
+      message: "Your signature here!",
+      color: "#00FFFF",
+      size: 24,
+      font: "Brush Script MT",
+      rotation: Math.floor(Math.random() * 20 - 10),
+      x,
+      y,
+      page: pageNum
+    };
+    setEditingAutograph(newDraft);
+  };
+  const handleAutographClick = (autograph) => {
+    if (autograph.username === currentUser?.username) {
+      setEditingAutograph(autograph);
+    } else {
+      showNotification(`This signature belongs to ${autograph.username}.`);
+    }
+  };
+  const handleAutographChange = (updatedAutograph) => {
+    setEditingAutograph(updatedAutograph);
+  };
+  const handleAutographSave = async (autographData) => {
+    try {
+      await retryOperation(() => room.collection("autograph").upsert(autographData));
+      setEditingAutograph(null);
+      showNotification("Autograph saved!", "success");
+    } catch (error) {
+      console.error("Failed to save autograph:", error);
+      showNotification("Could not save autograph.", "error");
+    }
+  };
+  const handleAutographDelete = async (autographData) => {
+    if (!autographData.id) {
+      setEditingAutograph(null);
+      return;
+    }
+    if (window.confirm("Are you sure you want to delete this autograph?")) {
+      try {
+        await retryOperation(() => room.collection("autograph").delete(autographData.id));
+        setEditingAutograph(null);
+        showNotification("Autograph deleted!", "success");
+      } catch (error) {
+        console.error("Failed to delete autograph:", error);
+        showNotification("Could not delete autograph.", "error");
+      }
+    }
+  };
   const renderCurrentView = () => {
     if (currentPage === 0) return /* @__PURE__ */ jsxDEV(CoverPage, {}, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 190,
+      lineNumber: 250,
       columnNumber: 35
     }, this);
     if (currentPage === 1) return /* @__PURE__ */ jsxDEV(ContentsPage, { onSectionClick: jumpToSection, sections }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 191,
+      lineNumber: 251,
       columnNumber: 35
     }, this);
     const section = getSectionForPage(currentPage);
     if (!section) return /* @__PURE__ */ jsxDEV("div", { children: "Page not found" }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 194,
+      lineNumber: 254,
       columnNumber: 26
     }, this);
     if (section.type === "autographs") {
       const leftPage = Math.floor(currentPage / 2) * 2;
       return /* @__PURE__ */ jsxDEV("div", { className: "yearbook-spread-2page", children: [
-        /* @__PURE__ */ jsxDEV(AutographPage, { pageNum: leftPage, autographs, position: "left" }, void 0, false, {
-          fileName: "<stdin>",
-          lineNumber: 201,
-          columnNumber: 11
-        }, this),
+        /* @__PURE__ */ jsxDEV(
+          AutographPage,
+          {
+            pageNum: leftPage,
+            autographs,
+            position: "left",
+            onPageClick: handleAutographPageClick,
+            onAutographClick: handleAutographClick,
+            editingAutograph,
+            currentUser
+          },
+          void 0,
+          false,
+          {
+            fileName: "<stdin>",
+            lineNumber: 261,
+            columnNumber: 11
+          },
+          this
+        ),
         /* @__PURE__ */ jsxDEV("div", { className: "book-spine" }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 202,
+          lineNumber: 270,
           columnNumber: 11
         }, this),
-        /* @__PURE__ */ jsxDEV(AutographPage, { pageNum: leftPage + 1, autographs, position: "right" }, void 0, false, {
-          fileName: "<stdin>",
-          lineNumber: 203,
-          columnNumber: 11
-        }, this)
+        /* @__PURE__ */ jsxDEV(
+          AutographPage,
+          {
+            pageNum: leftPage + 1,
+            autographs,
+            position: "right",
+            onPageClick: handleAutographPageClick,
+            onAutographClick: handleAutographClick,
+            editingAutograph,
+            currentUser
+          },
+          void 0,
+          false,
+          {
+            fileName: "<stdin>",
+            lineNumber: 271,
+            columnNumber: 11
+          },
+          this
+        )
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 200,
+        lineNumber: 260,
         columnNumber: 9
       }, this);
     }
@@ -219,14 +303,14 @@ function App() {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 219,
+            lineNumber: 295,
             columnNumber: 12
           },
           this
         ),
         /* @__PURE__ */ jsxDEV("div", { className: "book-spine" }, void 0, false, {
           fileName: "<stdin>",
-          lineNumber: 226,
+          lineNumber: 302,
           columnNumber: 12
         }, this),
         /* @__PURE__ */ jsxDEV(
@@ -242,20 +326,20 @@ function App() {
           false,
           {
             fileName: "<stdin>",
-            lineNumber: 227,
+            lineNumber: 303,
             columnNumber: 12
           },
           this
         )
       ] }, void 0, true, {
         fileName: "<stdin>",
-        lineNumber: 218,
+        lineNumber: 294,
         columnNumber: 10
       }, this);
     }
     return /* @__PURE__ */ jsxDEV("div", { children: "Loading..." }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 238,
+      lineNumber: 314,
       columnNumber: 12
     }, this);
   };
@@ -268,13 +352,13 @@ function App() {
       ")"
     ] }, void 0, true, {
       fileName: "<stdin>",
-      lineNumber: 243,
+      lineNumber: 319,
       columnNumber: 26
     }, this),
     renderCurrentView(),
     /* @__PURE__ */ jsxDEV(Navigation, { currentPage, totalPages, onFlip: handlePageFlip, onJump: jumpToPage }, void 0, false, {
       fileName: "<stdin>",
-      lineNumber: 249,
+      lineNumber: 325,
       columnNumber: 7
     }, this),
     showModal && /* @__PURE__ */ jsxDEV(
@@ -303,7 +387,7 @@ function App() {
       false,
       {
         fileName: "<stdin>",
-        lineNumber: 252,
+        lineNumber: 328,
         columnNumber: 9
       },
       this
@@ -318,7 +402,25 @@ function App() {
       false,
       {
         fileName: "<stdin>",
-        lineNumber: 275,
+        lineNumber: 351,
+        columnNumber: 9
+      },
+      this
+    ),
+    editingAutograph && /* @__PURE__ */ jsxDEV(
+      AutographEditControls,
+      {
+        autograph: editingAutograph,
+        onChange: handleAutographChange,
+        onSave: handleAutographSave,
+        onCancel: () => setEditingAutograph(null),
+        onDelete: handleAutographDelete
+      },
+      void 0,
+      false,
+      {
+        fileName: "<stdin>",
+        lineNumber: 358,
         columnNumber: 9
       },
       this
@@ -334,20 +436,20 @@ function App() {
       false,
       {
         fileName: "<stdin>",
-        lineNumber: 282,
+        lineNumber: 368,
         columnNumber: 9
       },
       this
     )
   ] }, void 0, true, {
     fileName: "<stdin>",
-    lineNumber: 242,
+    lineNumber: 318,
     columnNumber: 5
   }, this);
 }
 const root = createRoot(document.getElementById("root"));
 root.render(/* @__PURE__ */ jsxDEV(App, {}, void 0, false, {
   fileName: "<stdin>",
-  lineNumber: 293,
+  lineNumber: 379,
   columnNumber: 13
 }));
