@@ -34,6 +34,8 @@ function createRoom() {
         grade: "text",
         quote: "text",
         photo_url: "text",
+        page: "integer",
+        slot: "integer",
         join_date: "text",
         best_project_id: "text",
         best_project_title: "text",
@@ -128,6 +130,8 @@ function getSectionForPage(pageNum) {
   return null;
 }
 
+const maxConnectionRetries = 5;
+
 function App() {
   const [currentPage, setCurrentPage] = useState(0);
   const [isFlipping, setIsFlipping] = useState(false);
@@ -155,7 +159,6 @@ function App() {
   const [connectionRetries, setConnectionRetries] = useState(0);
   const [isReconnecting, setIsReconnecting] = useState(false);
   const [lastDataFetch, setLastDataFetch] = useState(0);
-  const maxConnectionRetries = 5;
   const initAttemptRef = useRef(0);
   const mountedRef = useRef(true);
 
@@ -399,7 +402,7 @@ function App() {
   };
 
   // Enhanced slot click handler with better error handling
-  const handleSlotClick = async (student, pageNum) => {
+  const handleSlotClick = async (student, pageNum, slotNum) => {
     try {
       if (!roomInitialized) {
         showNotification('Connection not ready. Please wait...', 'error');
@@ -408,6 +411,7 @@ function App() {
       
       if (student) { // Existing student clicked
         setEditingStudent(student);
+        setSelectedSlot(null);
         setShowModal(true);
       } else { // Empty slot clicked
         if (!currentUser) {
@@ -416,13 +420,11 @@ function App() {
         }
 
         // Check if user already has an entry, if so, edit it.
-        const existingEntries = await retryOperation(() => 
-            room.collection('student').filter({ name: currentUser.username }).getList()
-        );
-
-        if (existingEntries.length > 0) {
+        const existingEntry = rawStudents.find(s => s.name === currentUser?.username);
+        if (existingEntry) {
             showNotification("You already have a spot in the yearbook. Editing your existing entry.", "success");
-            setEditingStudent(existingEntries[0]);
+            setEditingStudent(existingEntry);
+            setSelectedSlot(null);
             setShowModal(true);
             return;
         }
@@ -444,6 +446,7 @@ function App() {
         }
         
         setEditingStudent(null);
+        setSelectedSlot({ page: pageNum, slot: slotNum });
         setShowModal(true);
       }
     } catch (error) {
@@ -574,67 +577,115 @@ function App() {
     }
   }
 
-  async function cleanupAndMigrateStudents() {
+  async function cleanupDatabase() {
     if (!roomInitialized) {
-      showNotification('Connection not ready. Please wait...', 'error');
-      return;
-    }
-    
-    if (!window.confirm('Are you sure you want to run the cleanup and migration process? This will remove all duplicate entries and update records to the new format.')) {
-      return;
+        showNotification('Connection not ready. Please wait...', 'error');
+        return;
     }
 
-    showNotification('Starting cleanup and migration...', 'info');
+    if (!window.confirm('Are you sure you want to reorganize the yearbook? This will delete duplicates and re-assign page/slot numbers for all entries.')) {
+        return;
+    }
 
-    const allStudents = await retryOperation(() => room.collection('student').getList());
-    if (!allStudents || allStudents.length === 0) {
-      showNotification('No students to process.', 'success');
-      return;
+    showNotification('Starting yearbook reorganization...', 'success');
+
+    const allStudents = studentsQuery?.data || [];
+    if (allStudents.length === 0) {
+        showNotification('No students to organize.', 'success');
+        return;
     }
 
     const uniqueStudentMap = new Map();
-    const duplicatesToDelete = [];
     allStudents.forEach(student => {
-      if (student.name) {
-        if (uniqueStudentMap.has(student.name)) {
-          duplicatesToDelete.push(student.id);
-        } else {
-          uniqueStudentMap.set(student.name, student);
+        if (student.name && !uniqueStudentMap.has(student.name)) {
+            uniqueStudentMap.set(student.name, student);
         }
-      }
+    });
+    const uniqueStudents = Array.from(uniqueStudentMap.values());
+    const latestStudentIds = new Set(uniqueStudents.map(s => s.id));
+
+    const duplicatesToDelete = allStudents.filter(s => !latestStudentIds.has(s.id));
+    
+    let deletedCount = 0;
+    let deleteErrors = 0;
+    const deletePromises = duplicatesToDelete.map(student => (
+        retryOperation(() => room.collection('student').delete(student.id), 2, 500, 4000)
+            .then(() => deletedCount++)
+            .catch(e => {
+                console.error(`Failed to delete duplicate ${student.id}:`, e);
+                deleteErrors++;
+            })
+    ));
+    await Promise.all(deletePromises);
+
+    if (deletedCount > 0) {
+        showNotification(`Deleted ${deletedCount} duplicate entries.`, 'success');
+    }
+    if (deleteErrors > 0) {
+        showNotification(`${deleteErrors} errors while deleting duplicates.`, 'error');
+    }
+
+    const studentsByGrade = { Senior: [], Junior: [], Sophomore: [], Freshman: [] };
+    uniqueStudents.forEach(student => {
+        const grade = getGradeFromJoinDate(student.join_date);
+        if (grade && studentsByGrade[grade]) {
+            studentsByGrade[grade].push(student);
+        }
+    });
+
+    for (const grade in studentsByGrade) {
+        studentsByGrade[grade].sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    const studentUpdates = [];
+    ['Senior', 'Junior', 'Sophomore', 'Freshman'].forEach(grade => {
+        const gradeKey = `${grade} Photos`;
+        const section = SECTIONS[gradeKey];
+        if (!section) return;
+
+        const studentsForGrade = studentsByGrade[grade];
+        studentsForGrade.forEach((student, index) => {
+            const page = section.start + Math.floor(index / SLOTS_PER_PAGE);
+            const slot = index % SLOTS_PER_PAGE;
+
+            if (page <= section.end) {
+                if (Number(student.page) !== page || Number(student.slot) !== slot) {
+                    studentUpdates.push({ ...student, page, slot });
+                }
+            } else {
+                console.warn(`Student ${student.name} (${grade}) could not be placed. Section full.`);
+            }
+        });
     });
     
-    const uniqueStudents = Array.from(uniqueStudentMap.values());
-    let migratedCount = 0;
-    let deletedCount = 0;
-    let errorCount = 0;
+    if (studentUpdates.length === 0 && duplicatesToDelete.length === 0) {
+        showNotification('All entries are already organized!', 'success');
+        return;
+    }
 
-    for (const student of uniqueStudents) {
-      const { page, slot, ...migratedStudentData } = student;
-      
-      try {
-        await retryOperation(async () => {
-          const { id, ...dataToUpsert } = migratedStudentData;
-          return await room.collection('student').upsert({ id, ...dataToUpsert });
-        });
-        migratedCount++;
-      } catch (e) {
-        console.error(`Failed to migrate student ${student.id}:`, e);
-        errorCount++;
-      }
+    let updatedCount = 0;
+    let updateErrors = 0;
+    const updatePromises = studentUpdates.map(student => {
+        const studentToUpdate = { ...student };
+        return retryOperation(() => room.collection('student').upsert(studentToUpdate), 2, 500, 4000)
+            .then(() => updatedCount++)
+            .catch(e => {
+                console.error(`Failed to update student ${student.id}:`, e);
+                updateErrors++;
+            });
+    });
+    await Promise.all(updatePromises);
+
+    if (updatedCount > 0) {
+        showNotification(`Reorganized ${updatedCount} entries successfully.`, 'success');
+    }
+    if (updateErrors > 0) {
+        showNotification(`${updateErrors} errors while reorganizing.`, 'error');
     }
     
-    for (const id of duplicatesToDelete) {
-      try {
-        await retryOperation(() => room.collection('student').delete(id));
-        deletedCount++;
-      } catch (e) {
-        console.error(`Failed to delete duplicate student ${id}:`, e);
-        errorCount++;
-      }
+    if (updatedCount > 0 || deletedCount > 0) {
+        showNotification('Reorganization complete!', 'success');
     }
-
-    showNotification(`Process complete. Migrated: ${migratedCount}, Deleted duplicates: ${deletedCount}, Errors: ${errorCount}.`, errorCount > 0 ? 'error' : 'success');
   }
 
   const renderCurrentView = () => {
@@ -775,14 +826,14 @@ function App() {
       )}
 
       {currentUser?.username === 'Quhope' && (
-        <div style={{position:'absolute', top:'30px', right:'30px', zIndex:1212, display: 'flex', gap: '1rem'}}>
+        <div style={{position:'absolute', top:'30px', right:'30px', zIndex:1212, display: 'flex', flexDirection: 'column', gap: '10px', alignItems: 'flex-end'}}>
           <button
             className="btn btn-secondary"
-            style={{padding:'0.6rem 1.4rem', background:'#f59e0b', color:'white', fontWeight:'bold', border:'2px solid #d97706'}}
-            title="Clean up and migrate all student entries"
-            onClick={cleanupAndMigrateStudents}
+            style={{padding:'0.6rem 1.4rem', background:'#f59e0b', color:'white', fontWeight:'bold', border:'2px solid #b91c1c'}}
+            title="Re-organize yearbook entries"
+            onClick={cleanupDatabase}
           >
-            CLEAN & MIGRATE
+            RE-ORGANIZE YEARBOOK
           </button>
           <button
             className="btn btn-secondary"
@@ -892,6 +943,7 @@ function App() {
       {showModal && (
         <StudentModal
           student={editingStudent}
+          slot={selectedSlot}
           userProjects={userProjects}
           currentUser={currentUser}
           joinDateFromApi={joinDateFromApi}
@@ -899,10 +951,12 @@ function App() {
           onClose={() => {
             setShowModal(false);
             setEditingStudent(null);
+            setSelectedSlot(null);
           }}
           onSave={(studentData) => {
             setShowModal(false);
             setEditingStudent(null);
+            setSelectedSlot(null);
             showNotification('Entry saved successfully!');
           }}
           onDelete={(student) => {
@@ -1022,7 +1076,7 @@ function YearbookPage({ pageNum, students, section, onSlotClick, isFlipping, pos
             <StudentSlot
               key={student?.id || i}
               student={student}
-              onClick={() => onSlotClick(student, pageNum)}
+              onClick={() => onSlotClick(student, pageNum, i)}
               currentUser={currentUser}
               creatorUsername={creatorUsername}
               onDelete={handleDeleteStudent}
@@ -1297,6 +1351,7 @@ function AutographPage({ pageNum, autographs, position, onCornerClick,
 
 function StudentModal({
   student,
+  slot,
   userProjects,
   currentUser,
   joinDateFromApi,
@@ -1426,8 +1481,11 @@ function StudentModal({
           }, 2, 1000, 5000);
         }
       } else {
-        const { page, slot, ...studentData } = formData;
-        
+        const studentData = {
+          ...formData,
+          page: slot?.page ?? student?.page,
+          slot: slot?.slot ?? student?.slot
+        };
         if (student) {
           await retryOperation(async () => {
             return await room.collection('student').upsert({
