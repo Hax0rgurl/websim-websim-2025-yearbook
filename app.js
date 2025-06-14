@@ -159,6 +159,8 @@ function App() {
   const [connectionRetries, setConnectionRetries] = useState(0);
   const [isReconnecting, setIsReconnecting] = useState(false);
   const [lastDataFetch, setLastDataFetch] = useState(0);
+  const [previewingStudent, setPreviewingStudent] = useState(null);
+  const [showPreviewModal, setShowPreviewModal] = useState(false);
   const initAttemptRef = useRef(0);
   const mountedRef = useRef(true);
 
@@ -403,55 +405,52 @@ function App() {
 
   // Enhanced slot click handler with better error handling
   const handleSlotClick = async (student, pageNum, slotNum) => {
-    try {
-      if (!roomInitialized) {
+    if (!roomInitialized) {
         showNotification('Connection not ready. Please wait...', 'error');
         return;
-      }
-      
-      if (student) { // Existing student clicked
-        setEditingStudent(student);
-        setSelectedSlot(null);
-        setShowModal(true);
-      } else { // Empty slot clicked
-        if (!currentUser) {
-            showNotification('You must be logged in to claim a spot.', 'error');
-            return;
-        }
+    }
 
-        // Check if user already has an entry, if so, edit it.
-        const existingEntry = rawStudents.find(s => s.name === currentUser?.username);
-        if (existingEntry) {
-            showNotification("You already have a spot in the yearbook. Editing your existing entry.", "success");
-            setEditingStudent(existingEntry);
+    if (!currentUser) {
+        showNotification('You must be logged in to interact.', 'error');
+        return;
+    }
+    
+    const userHasEntry = rawStudents.some(s => s.name === currentUser.username);
+
+    if (student) { // An existing student was clicked
+        if (student.name === currentUser.username) {
+            // Clicked on self, open edit modal
+            setEditingStudent(student);
             setSelectedSlot(null);
             setShowModal(true);
+        } else {
+            // Clicked on someone else, show preview modal
+            setPreviewingStudent(student);
+            setShowPreviewModal(true);
+        }
+    } else { // An empty slot was clicked
+        if (userHasEntry) {
+            // Current user already has an entry, show error and do nothing else.
+            showNotification("You already have a spot in the yearbook. You can edit your entry by clicking on it.", 'error');
             return;
         }
 
-        // For new entries, check if user's grade matches the section
+        // New user is claiming a spot.
         const userGrade = getGradeFromJoinDate(joinDateFromApi);
-
         if (!userGrade) {
             showNotification("Your grade couldn't be determined. You can't claim a spot.", 'error');
             return;
         }
 
         const section = getSectionForPage(pageNum);
-        if (section && section.grade) {
-            if (userGrade !== section.grade) {
-                showNotification(`This section is for ${section.grade}s. You are a ${userGrade}. Please go to your section.`, 'error');
-                return;
-            }
+        if (section && section.grade && userGrade !== section.grade) {
+            showNotification(`This section is for ${section.grade}s. You are a ${userGrade}.`, 'error');
+            return;
         }
-        
+
         setEditingStudent(null);
         setSelectedSlot({ page: pageNum, slot: slotNum });
         setShowModal(true);
-      }
-    } catch (error) {
-      console.error('Error handling slot click:', error);
-      showNotification('Failed to open editor. Please try again.', 'error');
     }
   };
 
@@ -965,6 +964,16 @@ function App() {
             showNotification('Entry removed successfully!');
           }}
           onJumpToSection={jumpToUserSection}
+        />
+      )}
+
+      {showPreviewModal && (
+        <StudentPreviewModal 
+            student={previewingStudent}
+            onClose={() => {
+                setShowPreviewModal(false);
+                setPreviewingStudent(null);
+            }}
         />
       )}
 
@@ -1688,6 +1697,74 @@ function StudentModal({
       </div>
     </div>
   );
+}
+
+function StudentPreviewModal({ student, onClose }) {
+    if (!student) return null;
+
+    const handleProjectClick = (e, projectId) => {
+        if (projectId) {
+            e.stopPropagation();
+            window.open(`https://websim.com/p/${projectId}`, '_blank');
+        }
+    };
+
+    return (
+        <div className="modal-overlay" onClick={onClose}>
+            <div className="modal" onClick={(e) => e.stopPropagation()}>
+                <div className="modal-header">
+                    <h2 className="modal-title">{student.name}'s Profile</h2>
+                    <button className="close-btn" onClick={onClose}>×</button>
+                </div>
+                <div className="preview-content" style={{ display: 'flex', gap: '2rem', alignItems: 'flex-start', padding: '1rem' }}>
+                    <div className="preview-photo-container" style={{ flex: '0 0 200px' }}>
+                        <img 
+                            src={student.photo_url} 
+                            alt={student.name} 
+                            style={{ width: '100%', height: 'auto', borderRadius: '8px', border: '2px solid var(--accent)', objectFit: 'cover', aspectRatio: '3/4' }} 
+                        />
+                    </div>
+                    <div className="preview-info-container" style={{ flex: 1 }}>
+                        <h3 style={{ fontFamily: "'Audiowide', cursive", color: 'var(--accent)', marginBottom: '0.5rem', fontSize: '1.5rem' }}>
+                            {student.nickname ? `${student.name} (${student.nickname})` : student.name}
+                        </h3>
+                        <p style={{ marginBottom: '1rem', color: 'var(--text-secondary)', fontSize: '1.1rem' }}>
+                            {student.grade}
+                        </p>
+                        <blockquote style={{ 
+                            borderLeft: '4px solid var(--secondary)', 
+                            paddingLeft: '1rem', 
+                            margin: '0 0 1.5rem 0',
+                            fontStyle: 'italic',
+                            fontSize: '1.2rem'
+                        }}>
+                            "{student.quote}"
+                        </blockquote>
+
+                        {student.best_project_title && (
+                            <div className="project-highlight">
+                                <h4 style={{ fontFamily: "'Audiowide', cursive", color: 'var(--accent)', marginBottom: '0.5rem', fontSize: '1.1rem' }}>Featured Project</h4>
+                                <div 
+                                    onClick={(e) => handleProjectClick(e, student.best_project_id)}
+                                    style={{ cursor: 'pointer', background: 'var(--background)', padding: '1rem', borderRadius: '8px', transition: 'background 0.3s' }}
+                                    onMouseOver={(e) => e.currentTarget.style.background = 'var(--primary)'}
+                                    onMouseOut={(e) => e.currentTarget.style.background = 'var(--background)'}
+                                >
+                                    <p style={{ fontWeight: 'bold', color: 'var(--secondary)' }}>{student.best_project_title}</p>
+                                    <span style={{ fontSize: '0.9rem', opacity: 0.8 }}>Click to view</span>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+                 <div className="form-actions" style={{justifyContent: 'flex-end'}}>
+                    <button className="btn btn-secondary" onClick={onClose}>
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
 }
 
 function ShowcaseModal({
